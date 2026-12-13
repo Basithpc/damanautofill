@@ -153,7 +153,7 @@ $("go").onclick = async () => {
       ARBAB: d.empName, ARBABID: d.empId, PHONE: d.phone,
       EMPLOYEE: d.name.split(" ").slice(0, 4).join(" "), EMPLOYEEID: d.passport,
       NATION: d.nation, JOB: d.job, "1000": "1000",
-      MELOWYN: parts[0], BALUDDA: parts.slice(1, -1).join(" ") || " ",   // blank still erases the placeholder BARISTO: parts.length > 1 ? parts[parts.length - 1] : "",
+      MELOWYN: parts[0] || " ", BALUDDA: parts[1] || " ", BARISTO: parts[2] || " ",   // fill slots in order; unused ones are blanked
       DOB: d.dob, GENDER: document.querySelector("input[name=g]:checked").value, SINGLE: "SINGLE",
     };
     const missing = Object.keys(values).filter(k => !values[k] && k !== "BALUDDA");
