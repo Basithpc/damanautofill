@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daman Filler</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c1e21; --muted:#667; --line:#d8dce2; --accent:#1f6feb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161a; --card:#1d2026; --text:#e8eaed; --muted:#99a; --line:#333843; --accent:#4c8dff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg);
+         color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+  main { width:min(440px, 92vw); background:var(--card); border:1px solid var(--line);
+         border-radius:12px; padding:24px; }
+  h1 { font-size:18px; margin:0 0 18px; }
+  label { display:block; font-weight:600; margin:14px 0 4px; }
+  input[type=file] { width:100%; }
+  .hint { color:var(--muted); font-size:13px; margin-top:2px; }
+  .radios label { display:inline-block; font-weight:400; margin:0 16px 0 0; }
+  button { width:100%; margin-top:20px; padding:10px; border:0; border-radius:8px;
+           background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #status { margin-top:14px; font-size:14px; white-space:pre-line; min-height:1.5em; }
+  .err { color:#d33; }
+</style></head>
+<body><main>
+  <h1>Daman Filler</h1>
+  <label for="visa">Visa / Change Status</label>
+  <input id="visa" type="file" accept=".pdf,.png,.jpg,.jpeg">
+
+  <label for="tpl">Template</label>
+  <input id="tpl" type="file" accept=".pdf">
+  <div class="hint" id="tplhint">Checking for daman_template.pdf...</div>
+
+  <label>Gender</label>
+  <div class="radios">
+    <label><input type="radio" name="g" value="MALE" checked> Male</label>
+    <label><input type="radio" name="g" value="FEMALE"> Female</label>
+  </div>
+
+  <button id="go">Fill PDF</button>
+  <div id="status"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $ = id => document.getElementById(id);
+const status = (t, err) => { $("status").textContent = t; $("status").className = err ? "err" : ""; };
+
+// ---- template: bundled file in the repo, or manual upload ----
+let bundled = null;
+fetch("daman_template.pdf").then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+  bundled = b;
+  $("tplhint").textContent = b ? "Using bundled daman_template.pdf. Choose a file only to override."
+                               : "No bundled template found. Choose the template file.";
+}).catch(() => { $("tplhint").textContent = "No bundled template found. Choose the template file."; });
+
+// ---- read visa: native text first, OCR for scans/images ----
+async function pageLines(page) {
+  const tc = await page.getTextContent();
+  const items = tc.items.filter(i => i.str.trim())
+    .map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5] }))
+    .sort((a, b) => b.y - a.y || a.x - b.x);
+  const lines = []; let cur = null;
+  for (const it of items) {
+    if (!cur || Math.abs(cur.y - it.y) > 3) { cur = { y: it.y, parts: [] }; lines.push(cur); }
+    cur.parts.push(it);
+  }
+  return lines.map(l => l.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(" ")).join("\n");
+}
+
+async function ocrCanvas(canvas) {
+  const { data } = await Tesseract.recognize(canvas, "eng");
+  return data.text;
+}
+
+async function readVisa(file) {
+  if (/^image\//.test(file.type)) {
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+    c.getContext("2d").drawImage(bmp, 0, 0);
+    return ocrCanvas(c);
+  }
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let txt = "";
+  for (let i = 1; i <= pdf.numPages; i++) txt += (await pageLines(await pdf.getPage(i))) + "\n";
+  if ((txt.match(/[A-Za-z]{3,}/g) || []).length >= 30) return txt;
+  status("Scanned file, running OCR...");
+  txt = "";
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i), vp = page.getViewport({ scale: 3 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    txt += (await ocrCanvas(c)) + "\n";
+  }
+  return txt;
+}
+
+function extract(raw) {
+  const txt = raw.replace(/[ \t]+/g, " ");
+  const g = re => { const m = txt.match(re); return m ? m[1].trim() : ""; };
+  return {
+    name:     g(/Full Name\s*:?\s*([A-Z][A-Z ]+)/),
+    nation:   g(/Nationality\s*:?\s*([A-Z][A-Z ]+)/),
+    passport: g(/Passport No\s*:?\s*([A-Z]\d{7})/) || g(/\b([A-Z]\d{7})\b/),
+    job:      g(/Profession\s*:?\s*([A-Z][A-Z ]+)/),
+    dob:      g(/Date of Birth\s*:?\s*(\d{2}\/\d{2}\/\d{4})/),
+    empName:  g(/Employer[\s\S]*?Name\s*:?\s*([A-Z][A-Z ]{5,})/),
+    empId:    g(/\b(784\d{12})\b/),
+    phone:    g(/Mob(?:ile)? No\s*:?\s*(\d{9,})/),
+  };
+}
+
+// ---- fill template ----
+async function fillTemplate(tplBuf, values) {
+  const found = await pdfjsLib.getDocument({ data: tplBuf.slice(0) }).promise;
+  const pdf = await PDFLib.PDFDocument.load(tplBuf);
+  const font = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+  const clean = s => s.replace(/[^\x20-\x7E]/g, "?");
+  for (let i = 0; i < pdf.getPageCount(); i++) {
+    const tc = await (await found.getPage(i + 1)).getTextContent();
+    const page = pdf.getPage(i);
+    for (const it of tc.items) {
+      const key = it.str.trim(), v = values[key];
+      if (!v) continue;
+      const x = it.transform[4], y = it.transform[5];
+      const h = Math.abs(it.transform[3]) || 10;
+      page.drawRectangle({ x: x - 1, y: y - h * 0.25, width: (it.width || h * key.length * 0.6) + 2,
+                           height: h * 1.2, color: PDFLib.rgb(1, 1, 1) });
+      page.drawText(clean(v), { x, y, size: Math.min(h, 10), font });
+    }
+  }
+  return pdf.save();
+}
+
+$("go").onclick = async () => {
+  const visa = $("visa").files[0], tplFile = $("tpl").files[0];
+  if (!visa) return status("Choose a visa file.", true);
+  const tplBuf = tplFile ? await tplFile.arrayBuffer() : bundled;
+  if (!tplBuf) return status("Choose the template file.", true);
+
+  $("go").disabled = true; status("Working...");
+  try {
+    const d = extract(await readVisa(visa));
+    if (!d.name) throw new Error("Could not read the full name from the visa.");
+    const parts = d.name.split(" ");
+    const now = new Date(), fmt = x => [x.getDate(), x.getMonth() + 1, x.getFullYear()]
+      .map((n, i) => String(n).padStart(i < 2 ? 2 : 4, "0")).join("/");
+    const expiry = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate() - 1);
+    const values = {
+      TODAY: fmt(now), EXPIRY: fmt(expiry),
+      ARBAB: d.empName, ARBABID: d.empId, PHONE: d.phone,
+      EMPLOYEE: d.name, EMPLOYEEID: d.passport,
+      NATION: d.nation, JOB: d.job, "1000": "1000",
+      MELOWYN: parts[0], BALUDDA: parts.slice(1, -1).join(" "), BARISTO: parts[parts.length - 1],
+      DOB: d.dob, GENDER: document.querySelector("input[name=g]:checked").value, SINGLE: "SINGLE",
+    };
+    const missing = Object.keys(values).filter(k => !values[k] && k !== "BALUDDA");
+    const bytes = await fillTemplate(tplBuf, values);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    a.download = "Daman_" + visa.name.replace(/\.[^.]+$/, "") + ".pdf";
+    a.click();
+    status("Done. PDF downloaded." + (missing.length ? "\nCould not read: " + missing.join(", ") : ""));
+  } catch (e) { status("Error: " + e.message, true); }
+  finally { $("go").disabled = false; }
+};
+</script></body></html>
