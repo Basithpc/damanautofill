@@ -22,6 +22,10 @@
   button:disabled { opacity:.6; cursor:wait; }
   #status { margin-top:14px; font-size:14px; white-space:pre-line; min-height:1.5em; }
   .err { color:#d33; }
+  [hidden] { display:none !important; }
+  #manual { margin-top:16px; padding-top:6px; border-top:1px solid var(--line); }
+  #manual input[type=text] { width:100%; padding:7px; border:1px solid var(--line); border-radius:6px;
+    background:var(--bg); color:var(--text); font:inherit; }
 </style></head>
 <body><main>
   <h1>Daman Filler</h1>
@@ -40,6 +44,11 @@
 
   <button id="go">Fill PDF</button>
   <div id="status"></div>
+  <div id="manual" hidden>
+    <div class="hint">Some details could not be read clearly. Please check or type them, then continue. Leave a box empty to keep its placeholder.</div>
+    <div id="mfields"></div>
+    <button id="mgo">Continue</button>
+  </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -78,8 +87,10 @@ async function ocrCanvas(canvas) {
 async function readVisa(file) {
   if (/^image\//.test(file.type)) {
     const bmp = await createImageBitmap(file);
-    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
-    c.getContext("2d").drawImage(bmp, 0, 0);
+    const k = Math.max(1, 2400 / bmp.width);
+    const c = document.createElement("canvas"); c.width = bmp.width * k; c.height = bmp.height * k;
+    const cx = c.getContext("2d"); cx.filter = "grayscale(1) contrast(1.4)";
+    cx.drawImage(bmp, 0, 0, c.width, c.height);
     return ocrCanvas(c);
   }
   const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
@@ -103,7 +114,7 @@ function extract(raw) {
   return {
     name:     g(/Full Name\s*:?\s*([A-Z][A-Z ]+)/),
     nation:   g(/Nationality\s*:?\s*([A-Z][A-Z ]+)/),
-    passport: g(/Passport No\s*:?\s*([A-Z]\d{7})/) || g(/\b([A-Z]\d{7})\b/),
+    passport: g(/Passport No\s*:?\s*([A-Z][A-Z0-9]{6,8})/) || g(/\b([A-Z]\d{7}[A-Z]?)\b/),
     job:      g(/Profession\s*:?\s*([A-Z][A-Z ]+)/),
     dob:      g(/Date of Birth\s*:?\s*(\d{2}\/\d{2}\/\d{4})/),
     empName:  g(/Employer[\s\S]*?Name\s*:?\s*([A-Z][A-Z ]{5,})/),
@@ -134,6 +145,30 @@ async function fillTemplate(tplBuf, values) {
   return pdf.save();
 }
 
+const FIELDS = { name:"Employee full name", nation:"Nationality", passport:"Passport number",
+  job:"Profession", dob:"Date of birth (DD/MM/YYYY)", empName:"Sponsor name",
+  empId:"Sponsor Emirates ID (784...)", phone:"Sponsor mobile" };
+
+function askManual(d) {
+  const bad = Object.keys(FIELDS).filter(k =>
+    !d[k] || ((k === "name" || k === "empName") && d[k].split(" ").length < 2));
+  if (!bad.length) return Promise.resolve(d);
+  return new Promise(resolve => {
+    const box = $("mfields"); box.textContent = "";
+    for (const k of bad) {
+      const l = document.createElement("label"); l.textContent = FIELDS[k];
+      const i = document.createElement("input"); i.type = "text"; i.value = d[k]; i.id = "m_" + k;
+      box.append(l, i);
+    }
+    $("manual").hidden = false;
+    status("Some details were unclear. Please check them below.");
+    $("mgo").onclick = () => {
+      bad.forEach(k => d[k] = $("m_" + k).value.trim().toUpperCase());
+      $("manual").hidden = true; resolve(d);
+    };
+  });
+}
+
 $("go").onclick = async () => {
   const visa = $("visa").files[0], tplFile = $("tpl").files[0];
   if (!visa) return status("Choose a visa file.", true);
@@ -142,7 +177,8 @@ $("go").onclick = async () => {
 
   $("go").disabled = true; status("Working...");
   try {
-    const d = extract(await readVisa(visa));
+    const d = await askManual(extract(await readVisa(visa)));
+    status("Working...");
     if (!d.name) throw new Error("Could not read the full name from the visa.");
     const parts = d.name.split(" ").slice(0, 3);   // table: first three words only
     const now = new Date(), fmt = x => [x.getDate(), x.getMonth() + 1, x.getFullYear()]
