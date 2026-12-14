@@ -42,12 +42,19 @@
     <label><input type="radio" name="g" value="FEMALE"> Female</label>
   </div>
 
+  <label>Policy length</label>
+  <div class="radios">
+    <label><input type="radio" name="y" value="1" checked> 1 year</label>
+    <label><input type="radio" name="y" value="2"> <b style="color:#d33;font-size:1.1em">2 years</b></label>
+  </div>
+
   <button id="go">Fill PDF</button>
   <div id="status"></div>
   <div id="manual" hidden>
     <div class="hint">Some details could not be read clearly. Please check or type them, then continue. Leave a box empty to keep its placeholder.</div>
     <div id="mfields"></div>
     <button id="mgo">Continue</button>
+    <button id="mskip" style="background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:8px">Skip, keep placeholders</button>
   </div>
 </main>
 
@@ -128,6 +135,7 @@ async function fillTemplate(tplBuf, values) {
   const found = await pdfjsLib.getDocument({ data: tplBuf.slice(0) }).promise;
   const pdf = await PDFLib.PDFDocument.load(tplBuf);
   const font = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+  const fontB = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
   const clean = s => s.replace(/[^\x20-\x7E]/g, "?");
   for (let i = 0; i < pdf.getPageCount(); i++) {
     const tc = await (await found.getPage(i + 1)).getTextContent();
@@ -139,7 +147,9 @@ async function fillTemplate(tplBuf, values) {
       const h = Math.abs(it.transform[3]) || 10;
       page.drawRectangle({ x: x - 1, y: y - h * 0.25, width: (it.width || h * key.length * 0.6) + 2,
                            height: h * 1.2, color: PDFLib.rgb(1, 1, 1) });
-      page.drawText(clean(v), { x, y, size: Math.min(h, 10), font });
+      page.drawText(clean(v), key === "1"
+        ? { x, y, size: Math.min(h, 10) * 1.5, font: fontB, color: PDFLib.rgb(0.85, 0, 0) }
+        : { x, y, size: Math.min(h, 10), font });
     }
   }
   return pdf.save();
@@ -162,6 +172,7 @@ function askManual(d) {
     }
     $("manual").hidden = false;
     status("Some details were unclear. Please check them below.");
+    $("mskip").onclick = () => { $("manual").hidden = true; resolve(d); };
     $("mgo").onclick = () => {
       bad.forEach(k => d[k] = $("m_" + k).value.trim().toUpperCase());
       $("manual").hidden = true; resolve(d);
@@ -183,13 +194,15 @@ $("go").onclick = async () => {
     const parts = d.name.split(" ").slice(0, 3);   // table: first three words only
     const now = new Date(), fmt = x => [x.getDate(), x.getMonth() + 1, x.getFullYear()]
       .map((n, i) => String(n).padStart(i < 2 ? 2 : 4, "0")).join("/");
-    const expiry = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate() - 1);
+    const yrs = +document.querySelector("input[name=y]:checked").value;
+    const expiry = new Date(now.getFullYear() + yrs, now.getMonth(), now.getDate() - 1);
     const values = {
       TODAY: fmt(now), EXPIRY: fmt(expiry),
       ARBAB: d.empName, ARBABID: d.empId, PHONE: d.phone,
       EMPLOYEE: d.name.split(" ").slice(0, 4).join(" "), EMPLOYEEID: d.passport,
       NATION: d.nation, JOB: d.job, "1000": "1000",
       MELOWYN: parts[0] || " ", BALUDDA: parts[1] || " ", BARISTO: parts[2] || " ",   // fill slots in order; unused ones are blanked
+      ...(yrs === 2 ? { "1": "2" } : {}),   // period placeholder, only changed for 2 years
       DOB: d.dob, GENDER: document.querySelector("input[name=g]:checked").value, SINGLE: "SINGLE",
     };
     const missing = Object.keys(values).filter(k => !values[k] && k !== "BALUDDA");
