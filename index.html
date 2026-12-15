@@ -3,32 +3,134 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daman Filler</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1c1e21; --muted:#667; --line:#d8dce2; --accent:#1f6feb; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#14161a; --card:#1d2026; --text:#e8eaed; --muted:#99a; --line:#333843; --accent:#4c8dff; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg);
-         color:var(--text); font:15px/1.5 system-ui, sans-serif; }
-  main { width:min(440px, 92vw); background:var(--card); border:1px solid var(--line);
-         border-radius:12px; padding:24px; }
-  h1 { font-size:18px; margin:0 0 18px; }
-  label { display:block; font-weight:600; margin:14px 0 4px; }
-  input[type=file] { width:100%; }
-  .hint { color:var(--muted); font-size:13px; margin-top:2px; }
-  .radios label { display:inline-block; font-weight:400; margin:0 16px 0 0; }
-  button { width:100%; margin-top:20px; padding:10px; border:0; border-radius:8px;
-           background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:wait; }
-  #status { margin-top:14px; font-size:14px; white-space:pre-line; min-height:1.5em; }
-  .err { color:#d33; }
-  [hidden] { display:none !important; }
-  #manual { margin-top:16px; padding-top:6px; border-top:1px solid var(--line); }
-  #manual input[type=text] { width:100%; padding:7px; border:1px solid var(--line); border-radius:6px;
-    background:var(--bg); color:var(--text); font:inherit; }
+  :root{--bg1:#f1faf4;--bg2:#dff3e6;--card:rgba(255,255,255,.82);--text:#10231a;--muted:#5d7266;
+        --line:#c5e3d0;--field:#fff;--g1:#84cc16;--g2:#10b981;--g3:#047857;--glow:rgba(16,185,129,.32);
+        --grad:linear-gradient(120deg,var(--g3),var(--g2) 55%,var(--g1));--err:#c2410c;
+        --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.5,.5,1)}
+  @media (prefers-color-scheme: dark){
+    :root{--bg1:#06100a;--bg2:#0b1d13;--card:rgba(14,30,22,.78);--text:#e5f4ea;--muted:#8fa99a;
+          --line:#1f4331;--field:#09160f;--g1:#a3e635;--g2:#34d399;--g3:#059669;--glow:rgba(52,211,153,.28);--err:#fb923c}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 0;color:var(--text);
+       font:15px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:hidden;
+       background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+  ::selection{background:color-mix(in srgb,var(--g2) 35%,transparent)}
+
+  /* ambient background */
+  .blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .blobs i{position:absolute;width:46vmax;height:46vmax;border-radius:46% 54% 60% 40%/50% 44% 56% 50%;filter:blur(80px);opacity:.32;
+           animation:drift 22s ease-in-out infinite alternate,morph 16s ease-in-out infinite}
+  .blobs i:nth-child(1){background:var(--g2);left:-14vmax;top:-16vmax}
+  .blobs i:nth-child(2){background:var(--g1);right:-16vmax;bottom:-12vmax;opacity:.24;animation-duration:28s,20s;animation-delay:-9s,-4s}
+  .blobs i:nth-child(3){background:var(--g3);left:30vw;top:40vh;opacity:.14;animation-duration:34s,24s}
+  @keyframes drift{to{transform:translate(7vmax,6vmax) scale(1.18) rotate(25deg)}}
+  @keyframes morph{50%{border-radius:60% 40% 38% 62%/42% 58% 42% 58%}}
+
+  /* card */
+  main{position:relative;z-index:1;width:min(470px,92vw);background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+       border:1px solid var(--line);border-radius:24px;padding:30px 26px 22px;overflow:hidden;
+       box-shadow:0 24px 56px -20px var(--glow),0 2px 0 rgba(255,255,255,.45) inset;animation:enter .8s var(--ease) both}
+  main:before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--g3),var(--g2),var(--g1),var(--g2),var(--g3));background-size:300% 100%;animation:flow 6s linear infinite}
+  main:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--g2) 14%,transparent),transparent 60%);opacity:0;transition:opacity .35s}
+  main:hover:after{opacity:1}
+  @keyframes enter{from{opacity:0;transform:translateY(26px) scale(.97)}}
+  @keyframes flow{to{background-position:-300% 0}}
+  main>*{animation:rise .7s var(--ease) both}
+  main>*:nth-child(1){animation-delay:.08s}main>*:nth-child(2){animation-delay:.14s}main>*:nth-child(3){animation-delay:.2s}
+  main>*:nth-child(4){animation-delay:.26s}main>*:nth-child(5){animation-delay:.32s}main>*:nth-child(6){animation-delay:.38s}
+  main>*:nth-child(7){animation-delay:.44s}main>*:nth-child(8){animation-delay:.5s}main>*:nth-child(9){animation-delay:.56s}
+  main>*:nth-child(10){animation-delay:.62s}main>*:nth-child(11){animation-delay:.68s}main>*:nth-child(12){animation-delay:.74s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+  /* header */
+  .head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .logo{position:relative;flex:none;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:23px;
+        background:var(--grad);background-size:200% 200%;box-shadow:0 10px 22px -6px var(--glow);animation:float 4.5s ease-in-out infinite,hue 7s ease-in-out infinite alternate}
+  .logo:before{content:"";position:absolute;inset:-5px;border-radius:20px;border:2px solid var(--g2);opacity:0;animation:ring 3.6s ease-out infinite}
+  @keyframes float{50%{transform:translateY(-5px) rotate(-4deg)}}
+  @keyframes hue{to{background-position:100% 100%}}
+  @keyframes ring{0%{transform:scale(.85);opacity:.7}70%,100%{transform:scale(1.28);opacity:0}}
+  h1{font-size:23px;margin:0;letter-spacing:-.3px;line-height:1.1;
+     background:linear-gradient(90deg,var(--g3) 0,var(--g2) 35%,var(--g1) 60%,var(--g2) 80%,var(--g3));background-size:250% 100%;
+     -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+  @keyframes shine{to{background-position:-250% 0}}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 4px}
+
+  /* fields */
+  label{display:block;font-weight:600;margin:18px 0 6px;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--g3);transition:color .2s,transform .25s var(--ease)}
+  @media (prefers-color-scheme: dark){label{color:var(--g2)}}
+  input[type=file]{width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:14px;background:var(--field);color:var(--muted);font-size:13px;transition:border-color .2s,box-shadow .25s,transform .2s,background .2s}
+  input[type=file]:hover{border-color:var(--g2);transform:translateY(-1px);box-shadow:0 8px 18px -12px var(--glow)}
+  input[type=file]:focus-visible{outline:none;border-color:var(--g2);box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 22%,transparent)}
+  input[type=file].has{border-style:solid;border-color:var(--g2);background:color-mix(in srgb,var(--g2) 8%,var(--field));animation:tick .5s var(--spring)}
+  @keyframes tick{40%{transform:scale(1.02)}}
+  input[type=file]::file-selector-button{margin-right:12px;padding:7px 14px;border:0;border-radius:9px;color:#fff;font-weight:600;cursor:pointer;background:var(--grad);transition:transform .2s var(--spring),filter .2s}
+  input[type=file]::file-selector-button:hover{filter:brightness(1.08) saturate(1.1)}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:4px}
+
+  .radios{display:flex;gap:10px;flex-wrap:wrap}
+  .radios label{position:relative;display:inline-flex;align-items:center;margin:0;padding:8px 20px;font-weight:600;font-size:14px;text-transform:none;letter-spacing:0;color:var(--text);
+       border:1.5px solid var(--line);border-radius:999px;background:var(--field);cursor:pointer;transition:transform .25s var(--spring),border-color .2s,box-shadow .25s,color .2s,background .2s}
+  .radios label:hover{border-color:var(--g2);transform:translateY(-2px)}
+  .radios label:active{transform:scale(.95)}
+  .radios input{position:absolute;opacity:0;pointer-events:none}
+  .radios label:has(input:checked){color:#fff;border-color:transparent;background:var(--grad);box-shadow:0 8px 16px -8px var(--glow);animation:pick .45s var(--spring)}
+  .radios label:has(input:focus-visible){outline:2px solid var(--g2);outline-offset:2px}
+  @keyframes pick{40%{transform:scale(1.08)}}
+  .radios label.two b{color:var(--g3);font-size:1.1em;transition:color .2s}
+  .radios label.two:has(input:checked) b{color:#fff}
+
+  /* buttons */
+  button{position:relative;overflow:hidden;width:100%;margin-top:24px;padding:14px;border:0;border-radius:15px;color:#fff;font:inherit;font-size:16px;font-weight:700;letter-spacing:.3px;cursor:pointer;
+         background:linear-gradient(110deg,var(--g3),var(--g2),var(--g1),var(--g2),var(--g3));background-size:300% 100%;text-shadow:0 1px 2px rgba(0,60,30,.35);
+         box-shadow:0 14px 26px -12px var(--glow);animation:flow 6s linear infinite,pulse 2.8s ease-in-out infinite;transition:transform .25s var(--spring),box-shadow .25s,filter .2s}
+  @keyframes pulse{50%{box-shadow:0 14px 34px -8px var(--glow),0 0 0 6px color-mix(in srgb,var(--g2) 14%,transparent)}}
+  button:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);animation:sweep 3.4s ease-in-out infinite}
+  @keyframes sweep{60%,100%{left:130%}}
+  button:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 20px 34px -10px var(--glow);filter:saturate(1.15)}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:focus-visible{outline:2px solid var(--g2);outline-offset:3px}
+  button:disabled{opacity:.75;cursor:wait;animation:flow 1.6s linear infinite}
+  button:disabled:before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);pointer-events:none;animation:rip .65s ease-out forwards}
+  @keyframes rip{to{transform:scale(4);opacity:0}}
+
+  /* status */
+  #status{margin-top:14px;font-size:14px;white-space:pre-line;min-height:1.5em;color:var(--text)}
+  #status.flash{animation:slide .45s var(--ease)}
+  @keyframes slide{from{opacity:0;transform:translateY(8px)}}
+  .err{color:var(--err) !important;font-weight:600}
+  #status.err.flash{animation:shake .45s}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  #status.ok{color:var(--g3);font-weight:600}
+  @media (prefers-color-scheme: dark){#status.ok{color:var(--g2)}}
+  .prog{height:4px;border-radius:9px;margin-top:10px;overflow:hidden;background:color-mix(in srgb,var(--g2) 14%,transparent);opacity:0;transition:opacity .3s}
+  .prog.on{opacity:1}
+  .prog:before{content:"";display:block;height:100%;width:40%;border-radius:9px;background:var(--grad);animation:slideb 1.2s ease-in-out infinite}
+  @keyframes slideb{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+  .foot{margin-top:16px;text-align:center;color:var(--muted);font-size:12px}
+  [hidden]{display:none !important}
+
+  /* manual panel */
+  #manual{margin-top:16px;padding-top:6px;border-top:1px solid var(--line);animation:drop .5s var(--ease) both}
+  @keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+  #mfields>*{animation:rise .5s var(--ease) both}
+  #mfields>*:nth-child(2){animation-delay:.05s}#mfields>*:nth-child(4){animation-delay:.1s}#mfields>*:nth-child(6){animation-delay:.15s}#mfields>*:nth-child(8){animation-delay:.2s}
+  #manual input[type=text]{width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:11px;background:var(--field);color:var(--text);font:inherit;transition:border-color .2s,box-shadow .25s,transform .2s}
+  #manual input[type=text]:hover{border-color:color-mix(in srgb,var(--g2) 55%,var(--line))}
+  #manual input[type=text]:focus{outline:none;border-color:var(--g2);box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 22%,transparent);transform:translateY(-1px)}
+  #manual label:focus-within,#manual label:has(+ input:focus){color:var(--g2)}
+
+  /* confetti */
+  .cf{position:fixed;z-index:60;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cf 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+  @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head>
-<body><main>
-  <h1>Daman Filler</h1>
+<body><div class="blobs"><i></i><i></i><i></i></div><main>
+  <div class="head"><div class="logo">D</div><h1>Daman Filler</h1></div>
+  <p class="sub">Fill the application forms from a visa in seconds.</p>
   <label for="visa">Visa / Change Status</label>
   <input id="visa" type="file" accept=".pdf,.png,.jpg,.jpeg">
 
@@ -45,16 +147,18 @@
   <label>Policy length</label>
   <div class="radios">
     <label><input type="radio" name="y" value="1" checked> 1 year</label>
-    <label><input type="radio" name="y" value="2"> <b style="color:#d33;font-size:1.1em">2 years</b></label>
+    <label class="two"><input type="radio" name="y" value="2"> <b>2 years</b></label>
   </div>
 
   <button id="go">Fill PDF</button>
+  <div class="prog" id="prog"></div>
   <div id="status"></div>
+  <div class="foot">Everything runs in your browser. Nothing is uploaded.</div>
   <div id="manual" hidden>
     <div class="hint">Some details could not be read clearly. Please check or type them, then continue. Leave a box empty to keep its placeholder.</div>
     <div id="mfields"></div>
     <button id="mgo">Continue</button>
-    <button id="mskip" style="background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:8px">Skip, keep placeholders</button>
+    <button id="mskip" style="background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:8px;animation:none;box-shadow:none;text-shadow:none">Skip, keep placeholders</button>
   </div>
 </main>
 
@@ -215,4 +319,20 @@ $("go").onclick = async () => {
   } catch (e) { status("Error: " + e.message, true); }
   finally { $("go").disabled = false; }
 };
+</script><script>
+/* UI motion layer: visual only, does not touch the fill logic */
+(()=>{
+const rm=matchMedia("(prefers-reduced-motion:reduce)").matches,$=id=>document.getElementById(id);
+const m=document.querySelector("main");
+m.addEventListener("pointermove",e=>{const r=m.getBoundingClientRect();m.style.setProperty("--mx",e.clientX-r.left+"px");m.style.setProperty("--my",e.clientY-r.top+"px")});
+for(const id of["visa","tpl"])$(id).addEventListener("change",e=>e.target.classList.toggle("has",!!e.target.files.length));
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||rm||b.disabled||b.id==="mskip")return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),700)});
+const st=$("status"),pr=$("prog"),go=$("go");
+function confetti(){if(rm)return;const o=go.getBoundingClientRect(),cs=["#10b981","#34d399","#84cc16","#a3e635","#059669","#fde047"];
+ for(let i=0;i<36;i++){const c=document.createElement("i");c.className="cf";const a=Math.random()*Math.PI-Math.PI,v=90+Math.random()*200;
+  c.style.cssText=`left:${o.left+o.width/2}px;top:${o.top+o.height/2}px;background:${cs[i%cs.length]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v+150}px;--r:${Math.random()*720-360}deg`;document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+new MutationObserver(()=>{const t=st.textContent;st.classList.remove("flash");void st.offsetWidth;if(t)st.classList.add("flash");
+ const done=/^Done/.test(t);st.classList.toggle("ok",done);if(done)confetti()}).observe(st,{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>pr.classList.toggle("on",go.disabled)).observe(go,{attributes:true,attributeFilter:["disabled"]});
+})();
 </script></body></html>
