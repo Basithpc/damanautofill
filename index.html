@@ -2,35 +2,44 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daman Filler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("daman-theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
-  :root{--bg1:#f3f9fe;--bg2:#e0eefb;--card:rgba(255,255,255,.82);--text:#12263a;--muted:#5f7a91;
-        --line:#c8def2;--field:#fff;--g1:#8ec9f2;--g2:#4f9fe0;--g3:#2f6fb5;--glow:rgba(79,159,224,.32);
+  :root{color-scheme:light;--bg1:#e3f7ea;--bg2:#c9efd8;
+        --card:linear-gradient(145deg,rgba(255,255,255,.82),rgba(214,245,226,.55));--text:#06301c;--muted:#4b7a60;
+        --line:#b6e3c8;--field:rgba(255,255,255,.62);--edge:rgba(255,255,255,.85);
+        --hi:rgba(255,255,255,.9);--hi2:rgba(255,255,255,.45);
+        --g1:#4ade80;--g2:#16a34a;--g3:#0d7a37;--glow:rgba(22,163,74,.30);
+        --b1:rgba(255,255,255,.85);--b2:rgba(74,222,128,.38);--ring:rgba(255,255,255,.45);
         --grad:linear-gradient(120deg,var(--g3),var(--g2) 55%,var(--g1));--err:#c2410c;
         --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.5,.5,1)}
-  @media (prefers-color-scheme: dark){
-    :root{--bg1:#07111c;--bg2:#0c1c2e;--card:rgba(14,28,44,.78);--text:#e6f1fb;--muted:#93aac0;
-          --line:#23405c;--field:#0a1624;--g1:#a9dcfa;--g2:#6ab8f0;--g3:#3b82c4;--glow:rgba(106,184,240,.28);--err:#fb923c}}
+  :root[data-theme=dark]{color-scheme:dark;--bg1:#0a1f15;--bg2:#0f2e1e;
+        --card:linear-gradient(145deg,rgba(22,58,40,.78),rgba(12,36,24,.6));--text:#dff7e8;--muted:#8fb8a0;
+        --line:#245238;--field:rgba(6,22,14,.6);--edge:rgba(255,255,255,.14);
+        --hi:rgba(255,255,255,.14);--hi2:rgba(255,255,255,.05);
+        --g1:#4ade80;--g2:#22c55e;--g3:#16a34a;--glow:rgba(74,222,128,.24);
+        --b1:rgba(74,222,128,.26);--b2:rgba(10,60,35,.45);--ring:rgba(74,222,128,.12);--err:#fb923c}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 0;color:var(--text);
-       font:15px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:hidden;
-       background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+       font:15px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;overflow-x:hidden;
+       background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;transition:background .5s,color .4s}
   ::selection{background:color-mix(in srgb,var(--g2) 35%,transparent)}
 
-  /* ambient background */
+  /* ambient background: translucent bubbles with ring outlines */
   .blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-  .blobs i{position:absolute;width:46vmax;height:46vmax;border-radius:46% 54% 60% 40%/50% 44% 56% 50%;filter:blur(80px);opacity:.32;
-           animation:drift 22s ease-in-out infinite alternate,morph 16s ease-in-out infinite}
-  .blobs i:nth-child(1){background:var(--g2);left:-14vmax;top:-16vmax}
-  .blobs i:nth-child(2){background:var(--g1);right:-16vmax;bottom:-12vmax;opacity:.24;animation-duration:28s,20s;animation-delay:-9s,-4s}
-  .blobs i:nth-child(3){background:var(--g3);left:30vw;top:40vh;opacity:.14;animation-duration:34s,24s}
-  @keyframes drift{to{transform:translate(7vmax,6vmax) scale(1.18) rotate(25deg)}}
-  @keyframes morph{50%{border-radius:60% 40% 38% 62%/42% 58% 42% 58%}}
+  .blobs i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,var(--b1),var(--b2) 72%);
+           box-shadow:0 0 0 clamp(8px,1.2vmax,16px) var(--ring);animation:drift 26s ease-in-out infinite alternate}
+  .blobs i:nth-child(1){width:38vmax;height:38vmax;left:-15vmax;top:-17vmax}
+  .blobs i:nth-child(2){width:26vmax;height:26vmax;right:-9vmax;top:12vh;animation-duration:32s;animation-delay:-8s}
+  .blobs i:nth-child(3){width:30vmax;height:30vmax;left:-11vmax;bottom:-15vmax;animation-duration:29s;animation-delay:-14s}
+  .blobs i:nth-child(4){width:30vmax;height:30vmax;right:-12vmax;bottom:-16vmax;animation-duration:35s;animation-delay:-4s}
+  @keyframes drift{to{transform:translate(3vmax,3.5vmax) scale(1.07)}}
 
   /* card */
-  main{position:relative;z-index:1;width:min(470px,92vw);background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-       border:1px solid var(--line);border-radius:24px;padding:30px 26px 22px;overflow:hidden;
-       box-shadow:0 24px 56px -20px var(--glow),0 2px 0 rgba(255,255,255,.45) inset;animation:enter .8s var(--ease) both}
-  main:before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--g3),var(--g2),var(--g1),var(--g2),var(--g3));background-size:300% 100%;animation:flow 6s linear infinite}
+  main{position:relative;z-index:1;width:min(480px,92vw);background:var(--card);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+       border:1.5px solid var(--edge);border-radius:34px;padding:32px 28px 24px;overflow:hidden;
+       box-shadow:0 28px 60px -22px var(--glow),inset 0 2px 0 var(--hi),inset 0 -14px 30px -12px var(--hi2);animation:enter .8s var(--ease) both}
   main:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--g2) 14%,transparent),transparent 60%);opacity:0;transition:opacity .35s}
   main:hover:after{opacity:1}
   @keyframes enter{from{opacity:0;transform:translateY(26px) scale(.97)}}
@@ -50,15 +59,15 @@
   @keyframes float{50%{transform:translateY(-5px) rotate(-4deg)}}
   @keyframes hue{to{background-position:100% 100%}}
   @keyframes ring{0%{transform:scale(.85);opacity:.7}70%,100%{transform:scale(1.28);opacity:0}}
-  h1{font-size:23px;margin:0;letter-spacing:-.3px;line-height:1.1;
+  h1{font-size:24px;font-weight:800;margin:0;letter-spacing:-.5px;line-height:1.1;
      background:linear-gradient(90deg,var(--g3) 0,var(--g2) 35%,var(--g1) 60%,var(--g2) 80%,var(--g3));background-size:250% 100%;
      -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
   @keyframes shine{to{background-position:-250% 0}}
   .sub{color:var(--muted);font-size:13px;margin:0 0 4px}
 
   /* fields */
-  label{display:block;font-weight:600;margin:18px 0 6px;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--g3);transition:color .2s,transform .25s var(--ease)}
-  @media (prefers-color-scheme: dark){label{color:var(--g2)}}
+  label{display:block;font-weight:800;margin:18px 0 6px;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--g3);transition:color .2s,transform .25s var(--ease)}
+  :root[data-theme=dark] label{color:var(--g1)}
   input[type=file]{width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:14px;background:var(--field);color:var(--muted);font-size:13px;transition:border-color .2s,box-shadow .25s,transform .2s,background .2s}
   input[type=file]:hover{border-color:var(--g2);transform:translateY(-1px);box-shadow:0 8px 18px -12px var(--glow)}
   input[type=file]:focus-visible{outline:none;border-color:var(--g2);box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 22%,transparent)}
@@ -82,7 +91,7 @@
 
   /* buttons */
   button{position:relative;overflow:hidden;width:100%;margin-top:24px;padding:14px;border:0;border-radius:15px;color:#fff;font:inherit;font-size:16px;font-weight:700;letter-spacing:.3px;cursor:pointer;
-         background:linear-gradient(110deg,var(--g3),var(--g2),var(--g1),var(--g2),var(--g3));background-size:300% 100%;text-shadow:0 1px 2px rgba(10,50,100,.35);
+         background:linear-gradient(110deg,var(--g3),var(--g2),var(--g1),var(--g2),var(--g3));background-size:300% 100%;text-shadow:0 1px 2px rgba(0,60,30,.35);
          box-shadow:0 14px 26px -12px var(--glow);animation:flow 6s linear infinite,pulse 2.8s ease-in-out infinite;transition:transform .25s var(--spring),box-shadow .25s,filter .2s}
   @keyframes pulse{50%{box-shadow:0 14px 34px -8px var(--glow),0 0 0 6px color-mix(in srgb,var(--g2) 14%,transparent)}}
   button:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);animation:sweep 3.4s ease-in-out infinite}
@@ -104,7 +113,7 @@
   #status.err.flash{animation:shake .45s}
   @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   #status.ok{color:var(--g3);font-weight:600}
-  @media (prefers-color-scheme: dark){#status.ok{color:var(--g2)}}
+  :root[data-theme=dark] #status.ok{color:var(--g1)}
   .prog{height:4px;border-radius:9px;margin-top:10px;overflow:hidden;background:color-mix(in srgb,var(--g2) 14%,transparent);opacity:0;transition:opacity .3s}
   .prog.on{opacity:1}
   .prog:before{content:"";display:block;height:100%;width:40%;border-radius:9px;background:var(--grad);animation:slideb 1.2s ease-in-out infinite}
@@ -127,9 +136,25 @@
   @keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 
   @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-  button{text-shadow:0 1px 2px rgba(15,50,100,.35)}
+  button{text-shadow:0 1px 2px rgba(0,60,30,.35)}
+
+  /* theme toggle */
+  button.tbtn{position:fixed;top:18px;right:18px;z-index:20;width:46px;height:46px;margin:0;padding:0;overflow:hidden;border-radius:50%;display:grid;place-items:center;
+    background:var(--card);border:1.5px solid var(--edge);color:var(--g3);text-shadow:none;animation:none;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 24px -10px var(--glow),inset 0 2px 0 var(--hi)}
+  button.tbtn:after{display:none}
+  button.tbtn:hover:not(:disabled){transform:translateY(-2px) scale(1.07);filter:none;box-shadow:0 14px 26px -10px var(--glow),inset 0 2px 0 var(--hi)}
+  .tbtn svg{grid-area:1/1;width:22px;height:22px;transition:transform .6s var(--spring),opacity .3s}
+  .tbtn .moon{transform:rotate(-90deg) scale(0);opacity:0}
+  :root[data-theme=dark] button.tbtn{color:var(--g1)}
+  :root[data-theme=dark] .tbtn .sun{transform:rotate(90deg) scale(0);opacity:0}
+  :root[data-theme=dark] .tbtn .moon{transform:none;opacity:1}
 </style></head>
-<body><div class="blobs"><i></i><i></i><i></i></div><main>
+<body><div class="blobs"><i></i><i></i><i></i><i></i></div>
+<button id="theme" class="tbtn" type="button" aria-label="Toggle theme">
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+  <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15a.6.6 0 0 0-.7-.8z"/></svg>
+</button><main>
   <div class="head"><div class="logo">D</div><h1>Daman Filler</h1></div>
   <p class="sub">Fill the application forms from a visa in seconds.</p>
   <label for="visa">Visa / Change Status</label>
@@ -329,11 +354,17 @@ m.addEventListener("pointermove",e=>{const r=m.getBoundingClientRect();m.style.s
 for(const id of["visa","tpl"])$(id).addEventListener("change",e=>e.target.classList.toggle("has",!!e.target.files.length));
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||rm||b.disabled||b.id==="mskip")return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),700)});
 const st=$("status"),pr=$("prog"),go=$("go");
-function confetti(){if(rm)return;const o=go.getBoundingClientRect(),cs=["#4f9fe0","#6ab8f0","#8ec9f2","#a9dcfa","#3b82c4","#fde047"];
+function confetti(){if(rm)return;const o=go.getBoundingClientRect(),cs=["#16a34a","#4ade80","#0d7a37","#86efac","#22c55e","#fde047"];
  for(let i=0;i<36;i++){const c=document.createElement("i");c.className="cf";const a=Math.random()*Math.PI-Math.PI,v=90+Math.random()*200;
   c.style.cssText=`left:${o.left+o.width/2}px;top:${o.top+o.height/2}px;background:${cs[i%cs.length]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v+150}px;--r:${Math.random()*720-360}deg`;document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
 new MutationObserver(()=>{const t=st.textContent;st.classList.remove("flash");void st.offsetWidth;if(t)st.classList.add("flash");
  const done=/^Done/.test(t);st.classList.toggle("ok",done);if(done)confetti()}).observe(st,{childList:true,characterData:true,subtree:true});
 new MutationObserver(()=>pr.classList.toggle("on",go.disabled)).observe(go,{attributes:true,attributeFilter:["disabled"]});
 })();
+</script>
+<script>
+document.getElementById("theme").addEventListener("click",()=>{
+  const r=document.documentElement,t=r.dataset.theme==="dark"?"light":"dark";
+  r.dataset.theme=t;try{localStorage.setItem("daman-theme",t)}catch(e){}
+});
 </script></body></html>
